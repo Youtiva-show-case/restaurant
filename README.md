@@ -109,6 +109,25 @@ streamlit run main.py
 - Average Ticket Size  
 - Total Cost of Goods Sold (COGS)
 
+## ☁️ Streamlit Cloud Deployment
+
+### Setting up API Key in Streamlit Cloud:
+
+1. **Deploy your app** to Streamlit Cloud
+2. **Go to your app dashboard** and click on your app
+3. **Navigate to Settings** → **Secrets**
+4. **Add your secrets** in TOML format:
+   ```toml
+   OPENAI_API_KEY = "your_openai_api_key_here"
+   ```
+5. **Save and redeploy** your app
+
+### Important Notes:
+- `.env` files are **not deployed** to Streamlit Cloud for security
+- Use **Streamlit Secrets** for all sensitive configuration
+- The app will automatically detect the deployment environment
+- See `secrets.toml.example` for the correct format
+
 ## 🎯 Use Cases
 
 - Restaurant management and operations monitoring

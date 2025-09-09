@@ -377,20 +377,55 @@ def show_home_page():
     if "session_active" not in st.session_state:
         st.session_state.session_active = False
     
-    # Check for .env file and show instructions if missing
+    # Check for API key in different environments
+    api_key = os.getenv("OPENAI_API_KEY")
+    streamlit_api_key = None
+    
+    # Try to get from Streamlit secrets
+    try:
+        streamlit_api_key = st.secrets.get("OPENAI_API_KEY")
+    except Exception:
+        pass
+    
+    # Determine environment and show appropriate instructions
     env_file = Path(".env")
-    if not env_file.exists():
-        st.warning("⚠️ .env file not found!")
-        st.info("""
-        **To use AI analysis features, create a .env file in your project root with:**
-        ```
-        OPENAI_API_KEY=your_openai_api_key_here
-        ```
-        Get your API key from: https://platform.openai.com/api-keys
-        """)
-    elif not os.getenv("OPENAI_API_KEY"):
-        st.warning("⚠️ OpenAI API key not set in .env file!")
-        st.info("Please add your OpenAI API key to the .env file")
+    is_streamlit_cloud = not env_file.exists() and "streamlit" in str(Path.cwd()).lower()
+    
+    if not api_key and not streamlit_api_key:
+        if is_streamlit_cloud:
+            st.warning("⚠️ OpenAI API key not configured for Streamlit Cloud!")
+            st.info("""
+            **For Streamlit Cloud deployment:**
+            1. Go to your app settings in Streamlit Cloud
+            2. Navigate to the "Secrets" section
+            3. Add your OpenAI API key:
+            ```toml
+            OPENAI_API_KEY = "your_openai_api_key_here"
+            ```
+            4. Get your API key from: https://platform.openai.com/api-keys
+            5. Redeploy your app
+            """)
+        else:
+            st.warning("⚠️ OpenAI API key not found!")
+            st.info("""
+            **For local development:**
+            Create a .env file in your project root with:
+            ```
+            OPENAI_API_KEY=your_openai_api_key_here
+            ```
+            
+            **For Streamlit Cloud:**
+            Add to your app's secrets in Streamlit Cloud dashboard:
+            ```toml
+            OPENAI_API_KEY = "your_openai_api_key_here"
+            ```
+            
+            Get your API key from: https://platform.openai.com/api-keys
+            """)
+    elif streamlit_api_key:
+        st.success("✅ OpenAI API key configured via Streamlit Secrets")
+    elif api_key:
+        st.success("✅ OpenAI API key configured via environment variable")
     
     # Start Session button
     if not st.session_state.session_active:
@@ -511,11 +546,26 @@ def show_home_page():
     
     with col2:
         st.write("**Environment:**")
+        
+        # Check different API key sources
+        env_api_key = os.getenv("OPENAI_API_KEY")
+        secrets_api_key = None
+        try:
+            secrets_api_key = st.secrets.get("OPENAI_API_KEY")
+        except:
+            pass
+        
+        # Environment detection
         env_file = Path(".env")
+        is_cloud = not env_file.exists() and not Path("requirements.txt").exists()
+        
+        st.write(f"Environment: {'Streamlit Cloud' if is_cloud else 'Local'}")
         st.write(f".env file: {'Exists' if env_file.exists() else 'Missing'}")
         if env_file.exists():
             st.write(f".env size: {env_file.stat().st_size} bytes")
-        st.write(f"OpenAI API Key: {'Set' if os.getenv('OPENAI_API_KEY') else 'Not Set'}")
+        
+        st.write(f"Env API Key: {'✅ Set' if env_api_key else '❌ Not Set'}")
+        st.write(f"Secrets API Key: {'✅ Set' if secrets_api_key else '❌ Not Set'}")
         st.write(f"Database Path: {DATABASE_PATH.exists()}")
         if DATABASE_PATH.exists():
             csv_count = len([f for f in DATABASE_PATH.glob("*.csv")])
